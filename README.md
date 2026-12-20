@@ -65,6 +65,9 @@ The full guide is at **[lead0lead.github.io/marg](https://lead0lead.github.io/ma
 [configuration](https://lead0lead.github.io/marg/configuration.html).
 `man marg` has a summary.
 
+What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and how
+the code is put together in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## Licence
 
 marg is free software under the GNU Affero General Public License v3.0

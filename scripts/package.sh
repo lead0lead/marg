@@ -20,7 +20,7 @@ mkdir "$dir"
 install -m 755 "$binary" "$dir/marg"
 install -m 755 "$root/scripts/install.sh" "$dir/install.sh"
 for f in crates/marg/assets/marg.desktop crates/marg/assets/marg.svg \
-    crates/marg/assets/marg-256.png docs/marg.1 README.md LICENSE \
+    crates/marg/assets/marg-256.png docs/marg.1 README.md CHANGELOG.md LICENSE \
     THIRD_PARTY_NOTICES.md; do
     install -m 644 "$root/$f" "$dir/$(basename "$f")"
 done
