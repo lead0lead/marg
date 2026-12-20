@@ -19,8 +19,23 @@ annotations that Okular, Acrobat, browsers and Zotero can read.
 
 ## Install
 
-Release builds for Linux (x86_64) are attached to the
-[GitHub releases](https://github.com/lead0lead/marg/releases).
+Download `marg-<version>-linux-x86_64.tar.gz` from the
+[GitHub releases](https://github.com/lead0lead/marg/releases) (it runs on
+distributions with glibc 2.36 or newer: Debian 12, Ubuntu 22.10, Fedora 37
+and later), unpack it and run the install script:
+
+```sh
+tar xzf marg-*-linux-x86_64.tar.gz
+cd marg-*-linux-x86_64
+./install.sh                 # or ./install.sh --default-app
+```
+
+It installs for your user: the binary in `~/.local/bin`, the man page, a
+desktop entry and the icon in `~/.local/share`. `--default-app` also
+makes marg the default PDF app, and `--uninstall` removes it again (your
+config, reading positions and backups stay). Run a newer version's
+script to update; open marg windows keep the old version until
+restarted.
 
 To build from source, you need stable Rust, a C compiler and libclang
 (MuPDF is compiled from source by the `mupdf` crate). On Debian or Ubuntu:
@@ -28,14 +43,9 @@ To build from source, you need stable Rust, a C compiler and libclang
 ```sh
 sudo apt-get install libclang-dev libxkbcommon-dev libwayland-dev \
   libx11-dev libxcursor-dev libxrandr-dev libxi-dev libgl1-mesa-dev
-cargo build --profile dist      # target/dist/marg
+git clone https://github.com/lead0lead/marg.git && cd marg
+scripts/install.sh           # builds with the dist profile, then installs
 ```
-
-`scripts/install.sh` builds that and installs it for your user:
-the binary in `~/.local/bin`, a desktop entry and the icon in
-`~/.local/share`. `scripts/install.sh --default-app` also makes marg the
-default PDF app. Run it again to update; open marg windows keep the old
-version until restarted.
 
 ## Use
 

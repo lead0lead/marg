@@ -1,0 +1,117 @@
+.TH MARG 1 2026-12-20 "marg" "User Commands"
+.SH NAME
+marg \- keyboard-driven PDF reader and annotator
+.SH SYNOPSIS
+.B marg
+.RI [ file.pdf
+.RB [ \-\-page
+.IR N ]]
+.br
+.B marg \-\-help
+|
+.B \-\-version
+.SH DESCRIPTION
+.B marg
+is a fast PDF reader for Linux driven from the keyboard, with vim-style
+keys and hint labels for selecting text.
+Highlights, underlines, comments, notes and boxes are saved into the PDF
+as standard annotations, which other PDF programs and Zotero can read.
+.PP
+Without a file, marg shows the list of recently opened files.
+.SH OPTIONS
+.TP
+.BI \-\-page " N"
+Open the file at page
+.I N
+(counting from 1).
+.TP
+.BR \-h ", " \-\-help
+Print a short help and exit.
+.TP
+.B \-\-version
+Print the version and exit.
+.SH KEYS
+In marg,
+.B ?
+shows the keys of the current mode and
+.B :help
+shows every key and command, including your own bindings.
+Some of the default keys:
+.TP
+.B j k h l, Ctrl-d Ctrl-u, J K
+Scroll; half a screen; next and previous page.
+.TP
+.B gg G, :42
+First and last page; page 42.
+.TP
+.B / n N
+Search as you type; next and previous hit.
+.TP
+.B f F v V Ctrl-q
+Hint labels: place the caret, select a range, a word, a line, a block.
+.TP
+.B g1 \(en g5, U, c
+In Visual mode: highlight with category 1 to 5, underline, highlight
+with a comment.
+.TP
+.B i, b, ga, A
+New note; box mode; select an annotation; the annotation list.
+.TP
+.B u Ctrl-r
+Undo and redo.
+.TP
+.B o, gl, Ctrl-o Ctrl-i
+Table of contents; follow a link; jump back and forward.
+.TP
+.B :w, :q, :e path, O
+Save; quit; open a file; open the desktop's file dialog.
+.TP
+.B :export md [cite] [path]
+Write the annotations as Markdown, optionally with citations.
+.PP
+Annotations are saved two seconds after a change and when marg quits.
+Before marg first changes a file, it keeps a copy of the original in the
+backup folder.
+.SH FILES
+.TP
+.I ~/.config/marg/config.toml
+The config file.
+.B :config
+writes a commented one with every setting and the default keys.
+marg reloads it when it is saved.
+.TP
+.I ~/.local/state/marg/state.toml
+Reading positions and recent files.
+.TP
+.I ~/.local/state/marg/marg.log
+The log.
+.TP
+.I ~/.local/share/marg/backups/
+Copies of PDFs from before marg first changed them.
+.PP
+The folders follow
+.BR XDG_CONFIG_HOME ,
+.B XDG_STATE_HOME
+and
+.BR XDG_DATA_HOME .
+.SH ENVIRONMENT
+.TP
+.B MARG_LOG
+Log level of marg itself:
+.BR error ,
+.BR warn ,
+.B info
+(the default),
+.B debug
+or
+.BR trace .
+.TP
+.B MARG_TIMING
+If set (and not 0), log how long the start took, phase by phase.
+.SH SEE ALSO
+The README and the cheat sheet at
+.UR https://github.com/lead0lead/marg
+.UE .
+.SH LICENSE
+GNU Affero General Public License v3.0 only.
+marg is built on MuPDF.

@@ -1,31 +1,65 @@
 #!/bin/sh
-# Build marg with the dist profile and install it for the current user
-# (Linux): the binary in ~/.local/bin, the desktop entry and the icon in
-# ~/.local/share. Safe while marg runs: open windows keep the old binary
-# until they are restarted.
+# Install marg for the current user: the binary in ~/.local/bin, the man
+# page, desktop entry and icon in ~/.local/share. From a release archive
+# it installs the included binary; in the source tree it builds one first
+# (dist profile). Safe while marg runs: open windows keep the old binary
+# until they are restarted. Run it again to update.
 #
-#   scripts/install.sh                 build and install
-#   scripts/install.sh --default-app   also make marg the default PDF app
-#                                      (mimeapps.list, and COSMIC's
-#                                      cosmic-mimeapps.list if it exists)
+#   ./install.sh                 install
+#   ./install.sh --default-app   also make marg the default PDF app
+#                                (mimeapps.list, and COSMIC's
+#                                cosmic-mimeapps.list if it exists)
+#   ./install.sh --uninstall     remove what it installed (not your
+#                                config, state or backups)
 set -eu
 
 default_app=false
+uninstall=false
 for arg in "$@"; do
     case $arg in
         --default-app) default_app=true ;;
-        -h | --help) sed -n '2,10s/^# \{0,1\}//p' "$0"; exit 0 ;;
+        --uninstall) uninstall=true ;;
+        -h | --help) sed -n '2,15s/^# \{0,1\}//p' "$0"; exit 0 ;;
         *) echo "unknown option: $arg" >&2; exit 2 ;;
     esac
 done
 
-root=$(cd "$(dirname "$0")/.." && pwd)
-assets=$root/crates/marg/assets
 bin=$HOME/.local/bin
 data=${XDG_DATA_HOME:-$HOME/.local/share}
 config=${XDG_CONFIG_HOME:-$HOME/.config}
+targets="$bin/marg $data/man/man1/marg.1 $data/applications/marg.desktop
+$data/icons/hicolor/scalable/apps/marg.svg $data/icons/hicolor/256x256/apps/marg.png"
 
-cargo build --manifest-path "$root/Cargo.toml" --profile dist -p marg
+if $uninstall; then
+    for f in $targets; do
+        [ -e "$f" ] && rm "$f" && echo "removed $f"
+    done
+    # --default-app: marg is no longer the default PDF app.
+    for f in "$config/mimeapps.list" "$config/cosmic-mimeapps.list"; do
+        if [ -f "$f" ] && grep -qx 'application/pdf=marg.desktop' "$f"; then
+            grep -vx 'application/pdf=marg.desktop' "$f" > "$f.new" || true
+            mv "$f.new" "$f"
+            echo "marg is no longer the default PDF app ($f)"
+        fi
+    done
+    update-desktop-database "$data/applications" 2>/dev/null || true
+    echo "marg's config, state and backups are kept: $config/marg, ~/.local/state/marg, $data/marg"
+    exit 0
+fi
+
+here=$(cd "$(dirname "$0")" && pwd)
+if [ -x "$here/marg" ] && [ -f "$here/marg.desktop" ]; then
+    # An unpacked release archive.
+    binary=$here/marg
+    assets=$here
+    manpage=$here/marg.1
+else
+    root=$(cd "$here/.." && pwd)
+    cargo build --manifest-path "$root/Cargo.toml" --profile dist -p marg
+    binary=$root/target/dist/marg
+    assets=$root/crates/marg/assets
+    manpage=$root/docs/marg.1
+fi
 
 # Copy, then rename: a running marg keeps its file, nothing is half written.
 install_file() { # <mode> <source> <target>
@@ -34,7 +68,8 @@ install_file() { # <mode> <source> <target>
     chmod "$1" "$3.new"
     mv "$3.new" "$3"
 }
-install_file 755 "$root/target/dist/marg" "$bin/marg"
+install_file 755 "$binary" "$bin/marg"
+install_file 644 "$manpage" "$data/man/man1/marg.1"
 install_file 644 "$assets/marg.desktop" "$data/applications/marg.desktop"
 install_file 644 "$assets/marg.svg" "$data/icons/hicolor/scalable/apps/marg.svg"
 install_file 644 "$assets/marg-256.png" "$data/icons/hicolor/256x256/apps/marg.png"

@@ -38,3 +38,5 @@ inherits = "release"
 lto = "thin"
 codegen-units = 1
 incremental = false
+# Smaller downloads (31 → 26 MB); crash backtraces then show addresses.
+strip = true
