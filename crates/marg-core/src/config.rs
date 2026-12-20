@@ -313,7 +313,8 @@ pub struct UiConfig {
     pub state_save_secs: f32,
     /// Presses closer together than this count as a double or triple click.
     pub multi_click_ms: u64,
-    /// How often the open file is checked for changes by other programs.
+    /// How often the open file, the config and the theme are checked for
+    /// changes by other programs; 0 turns the checks off.
     pub file_check_secs: f32,
     /// Dragging a selection near or past the top or bottom edge scrolls by
     /// this many pixels per second for each pixel of distance into the

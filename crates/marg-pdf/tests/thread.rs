@@ -368,3 +368,41 @@ fn search_streams_hits_from_the_start_page_and_wraps() {
     }
     assert_eq!(pages, [1, 0]);
 }
+
+#[test]
+fn checks_the_disk_on_its_own_and_reports_a_change_once() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("thread-disk");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("text.pdf");
+    std::fs::copy(fixture("text.pdf"), &path).unwrap();
+    let wakes = Arc::new(AtomicUsize::new(0));
+    let w = wakes.clone();
+    let t = DocThread::spawn(move || {
+        w.fetch_add(1, Ordering::SeqCst);
+    });
+    let (generation, info) = open(&t, path.clone());
+    info.unwrap();
+    t.send(Request::CheckDiskEvery(Some(Duration::from_millis(20))));
+    // Unchanged: the thread checks but sends nothing.
+    assert!(t.recv_timeout(Duration::from_millis(200)).is_none());
+    let woken = wakes.load(Ordering::SeqCst);
+    // Another program rewrites the file (a different size, so the change
+    // shows even with coarse modification times).
+    let mut bytes = std::fs::read(&path).unwrap();
+    bytes.extend_from_slice(b"\n% changed\n");
+    std::fs::write(&path, bytes).unwrap();
+    match t.recv_timeout(Duration::from_secs(2)) {
+        Some(Response::DiskChanged { generation: g }) => assert_eq!(g, generation),
+        _ => panic!("expected DiskChanged"),
+    }
+    assert!(wakes.load(Ordering::SeqCst) > woken);
+    // Once per change.
+    assert!(t.recv_timeout(Duration::from_millis(200)).is_none());
+    // Off: no more checks.
+    t.send(Request::CheckDiskEvery(None));
+    std::fs::write(&path, b"%PDF-broken").unwrap();
+    assert!(t.recv_timeout(Duration::from_millis(200)).is_none());
+    drop(t);
+    std::fs::remove_dir_all(&dir).unwrap();
+}

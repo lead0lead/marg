@@ -39,19 +39,21 @@ impl MargApp {
         })
     }
 
-    /// Every `ui.state_save_secs`: save the reading position if it moved,
-    /// so it survives marg being killed. (The UI wakes up at least every
-    /// `file_check_secs` for the file checks, so an idle window gets here.)
-    pub(super) fn autosave_state(&mut self) {
+    /// Save the reading position at most every `ui.state_save_secs` while
+    /// it differs from the last write, so it survives marg being killed.
+    /// Wakes the window when a save is due, and only then.
+    pub(super) fn autosave_state(&mut self, ctx: &egui::Context) {
+        if self.open.is_none() || self.file_state() == self.saved_state {
+            return;
+        }
         let now = Instant::now();
         if now < self.next_state_save {
+            ctx.request_repaint_after(self.next_state_save - now);
             return;
         }
         self.next_state_save =
             now + Duration::from_secs_f32(self.config.ui.state_save_secs.max(0.5));
-        if self.open.is_some() && self.file_state() != self.saved_state {
-            self.save_state();
-        }
+        self.save_state();
     }
 
     /// Show the file dialog when asked for, and open what it picked.
@@ -240,21 +242,6 @@ impl MargApp {
             }
             _ => {}
         }
-    }
-
-    /// Ask the document thread whether the file changed, every
-    /// `file_check_secs`.
-    pub(super) fn check_disk(&mut self, ctx: &egui::Context) {
-        if self.open.is_none() {
-            return;
-        }
-        let now = Instant::now();
-        let every = Duration::from_secs_f32(self.config.ui.file_check_secs);
-        if now >= self.next_disk_check {
-            self.doc.send(Request::CheckDisk);
-            self.next_disk_check = now + every;
-        }
-        ctx.request_repaint_after(self.next_disk_check - now);
     }
 
     /// Ask the document thread to save, then do `after` if it worked.

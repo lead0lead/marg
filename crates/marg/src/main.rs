@@ -25,6 +25,7 @@ mod select;
 mod startup;
 mod statefile;
 mod theme;
+mod watch;
 
 const GIT_HASH: &str = env!("MARG_GIT_HASH");
 

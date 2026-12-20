@@ -60,6 +60,7 @@ use crate::select::{self, Caret, Hinting, Picked, Purpose};
 use crate::startup;
 use crate::statefile;
 use crate::theme::Theme;
+use crate::watch::ConfigWatch;
 use marg_core::theme::{StatusPart, status_line};
 
 /// A successfully opened document.
@@ -402,11 +403,10 @@ pub struct MargApp {
     after_save: AfterSave,
     /// `:q!`: close without saving.
     discard: bool,
-    /// When to ask whether the file changed on disk next.
-    next_disk_check: Instant,
-    /// The config and theme files as last read, and when to look again.
+    /// The config and theme files as last read, and the thread that
+    /// watches them.
     config_stamp: startup::Stamp,
-    next_config_check: Instant,
+    config_watch: ConfigWatch,
     /// The open file's entry as last written to the state file (with
     /// `last_opened` 0), when to compare again, and whether the last write
     /// failed (reported once).
@@ -562,9 +562,8 @@ impl MargApp {
             next_tag: 1,
             after_save: AfterSave::Nothing,
             discard: false,
-            next_disk_check: Instant::now(),
             config_stamp: Vec::new(),
-            next_config_check: Instant::now(),
+            config_watch: ConfigWatch::spawn(cc.egui_ctx.clone(), Vec::new(), None),
             session_sets: Vec::new(),
             saved_state: None,
             next_state_save: Instant::now(),
@@ -602,7 +601,9 @@ impl MargApp {
             }),
         };
         app.set_recolor(app.config.view.recolor);
-        app.config_stamp = startup::stamp(&app.config_files());
+        app.watch_config_files();
+        app.doc
+            .send(Request::CheckDiskEvery(app.file_check_every()));
         if let Some(t) = &app.timing {
             t.log("window created");
         }
@@ -680,9 +681,8 @@ impl eframe::App for MargApp {
             }
         }
         self.autosave(&ctx);
-        self.check_disk(&ctx);
         self.check_config(&ctx);
-        self.autosave_state();
+        self.autosave_state(&ctx);
         if self
             .message
             .as_ref()

@@ -3,7 +3,7 @@
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
-use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -96,9 +96,11 @@ pub enum Request {
     Save { force: bool },
     /// Folder for backups of files before their first change.
     BackupDir(PathBuf),
-    /// Check whether another program changed the file; answered with
-    /// `DiskChanged` only if it did (once per change).
-    CheckDisk,
+    /// Check this often, while a document is open, whether another
+    /// program changed the file; `DiskChanged` is sent only if it did (once
+    /// per change). The thread checks on its own, so an idle window is not
+    /// woken. `None` (the default) never checks.
+    CheckDiskEvery(Option<Duration>),
     /// Close the document without saving. Starts a new generation, so
     /// responses still in transit can be told apart.
     Close,
@@ -291,8 +293,12 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
     // have received yet, with their sequence numbers.
     let mut sent = 0u64;
     let mut in_transit: VecDeque<(u64, RenderKey)> = VecDeque::new();
+    // How often to look for changes on disk, and when next.
+    let mut disk_every: Option<Duration> = None;
+    let mut next_disk = Instant::now();
     loop {
-        // Block only when idle; otherwise take whatever arrived meanwhile.
+        // Block only when idle (until the next disk check, if one is due);
+        // otherwise take whatever arrived meanwhile.
         let mut incoming = Vec::new();
         if queue.is_empty()
             && text_queue.is_empty()
@@ -300,9 +306,17 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
             && annots_idle.is_empty()
             && search.is_none()
         {
-            match rx.recv() {
-                Ok(r) => incoming.push(r),
-                Err(_) => return,
+            if disk_every.is_some() && doc.is_some() {
+                match rx.recv_timeout(next_disk.saturating_duration_since(Instant::now())) {
+                    Ok(r) => incoming.push(r),
+                    Err(RecvTimeoutError::Timeout) => {}
+                    Err(RecvTimeoutError::Disconnected) => return,
+                }
+            } else {
+                match rx.recv() {
+                    Ok(r) => incoming.push(r),
+                    Err(_) => return,
+                }
             }
         }
         loop {
@@ -481,16 +495,23 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
                     search = None;
                     generation += 1;
                 }
-                Request::CheckDisk => {
-                    if let Some((d, _)) = &mut doc
-                        && d.poll_disk()
-                    {
-                        if tx.send(Response::DiskChanged { generation }).is_err() {
-                            return;
-                        }
-                        wake();
-                    }
+                Request::CheckDiskEvery(every) => {
+                    disk_every = every;
+                    next_disk = Instant::now() + every.unwrap_or_default();
                 }
+            }
+        }
+        if let Some(every) = disk_every
+            && Instant::now() >= next_disk
+        {
+            next_disk = Instant::now() + every;
+            if let Some((d, _)) = &mut doc
+                && d.poll_disk()
+            {
+                if tx.send(Response::DiskChanged { generation }).is_err() {
+                    return;
+                }
+                wake();
             }
         }
         if let Some(page) = text_queue.pop_front() {

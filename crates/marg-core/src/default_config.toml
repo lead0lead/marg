@@ -58,7 +58,8 @@
 #state_save_secs = 5.0
 # Presses closer than this make a double or triple click (ms).
 #multi_click_ms = 400
-# How often the open file is checked for changes by other programs.
+# How often the open file, the config and the theme are checked for
+# changes by other programs (s); 0 turns the checks off.
 #file_check_secs = 1.0
 # Selecting with the mouse near the top or bottom edge scrolls: px/s per px
 # into the edge zone, and the zone's height (px).

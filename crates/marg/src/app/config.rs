@@ -37,19 +37,28 @@ impl MargApp {
         files
     }
 
-    /// Every `ui.file_check_secs`: reload the config if it or its theme
-    /// changed.
+    /// Reload the config if the watch saw it or its theme change.
     pub(super) fn check_config(&mut self, ctx: &egui::Context) {
-        let now = Instant::now();
-        if now >= self.next_config_check {
-            self.next_config_check =
-                now + Duration::from_secs_f32(self.config.ui.file_check_secs.max(0.1));
-            let stamp = startup::stamp(&self.config_files());
-            if stamp != self.config_stamp {
-                self.reload_config(ctx);
-            }
+        if self.config_watch.take_changed()
+            && startup::stamp(&self.config_files()) != self.config_stamp
+        {
+            self.reload_config(ctx);
         }
-        ctx.request_repaint_after(self.next_config_check - now);
+    }
+
+    /// Remember the config and theme files as they are now, and watch
+    /// them (the theme file may have changed with the config).
+    pub(super) fn watch_config_files(&mut self) {
+        let files = self.config_files();
+        self.config_stamp = startup::stamp(&files);
+        self.config_watch.set(files, self.file_check_every());
+    }
+
+    /// How often the open file and the config are checked for changes;
+    /// `None` when `file_check_secs` is 0 or less.
+    pub(super) fn file_check_every(&self) -> Option<Duration> {
+        let secs = self.config.ui.file_check_secs;
+        (secs > 0.0).then(|| Duration::from_secs_f32(secs.max(0.1)))
     }
 
     /// Read the config again. A broken file keeps the current config.
@@ -65,7 +74,7 @@ impl MargApp {
         let (mut config, mut problems) = match result {
             Ok(c) => c,
             Err(e) => {
-                self.config_stamp = startup::stamp(&self.config_files());
+                self.watch_config_files();
                 self.error(format!("Config not reloaded: {e}"));
                 return;
             }
@@ -77,7 +86,7 @@ impl MargApp {
             }
         }
         let old = std::mem::replace(&mut self.config, config);
-        self.config_stamp = startup::stamp(&self.config_files());
+        self.watch_config_files();
         let warnings = self.apply_config(ctx, &old, &mut problems);
         for p in &problems {
             log::error!("{p}");
@@ -166,6 +175,10 @@ impl MargApp {
             && let Some(open) = &mut self.open
         {
             open.view.set_spacing(new);
+        }
+        if self.config.ui.file_check_secs != old.ui.file_check_secs {
+            self.doc
+                .send(Request::CheckDiskEvery(self.file_check_every()));
         }
         warnings
     }
