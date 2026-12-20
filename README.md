@@ -55,7 +55,16 @@ marg paper.pdf               # or just marg, for the recent files
 4. That's it: marg saves on its own. `q` quits, `:export md` writes your
    notes as Markdown.
 
-In marg, `?` shows the keys of the current mode and `:help` all of them.
+## Help inside marg
+
+You don't need to leave marg to look something up:
+
+- **`?`** shows the keys of the mode you're in, so in a selection it
+  lists what you can do with it.
+- **`:help`** opens the help page: every key and command, including the
+  ones you remapped yourself. Type `/` and a word to filter it, for
+  example `/highlight`.
+- **`man marg`** has a summary in the terminal.
 
 ## Documentation
 
