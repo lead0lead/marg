@@ -26,7 +26,28 @@ impl Hit {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Query {
     needle: Vec<char>,
+    /// `needle` as a string, for `may_match`.
+    needle_str: String,
     case_sensitive: bool,
+}
+
+/// A page's text as search sees it, in both cases, kept so that later
+/// searches can skip pages without a match quickly (a few KB per page;
+/// the full `PageText` is only needed for the hit boxes).
+#[derive(Debug, Clone, PartialEq)]
+pub struct SearchText {
+    exact: String,
+    folded: String,
+}
+
+impl SearchText {
+    pub fn new(text: &PageText) -> Self {
+        let chars = |case_sensitive| hay(text, case_sensitive).into_iter().map(|(c, _)| c);
+        Self {
+            exact: chars(true).collect(),
+            folded: chars(false).collect(),
+        }
+    }
 }
 
 impl Query {
@@ -38,42 +59,27 @@ impl Query {
             push_folded(&mut needle, c, case_sensitive);
         }
         collapse_spaces(&mut needle);
-        (!needle.is_empty()).then_some(Self {
+        (!needle.is_empty()).then(|| Self {
+            needle_str: needle.iter().collect(),
             needle,
             case_sensitive,
         })
     }
 
+    /// Whether the page has a match: the same as `find` being non-empty,
+    /// but from the kept `SearchText`.
+    pub fn may_match(&self, text: &SearchText) -> bool {
+        let hay = if self.case_sensitive {
+            &text.exact
+        } else {
+            &text.folded
+        };
+        hay.contains(&self.needle_str)
+    }
+
     /// Character ranges of the non-overlapping matches on a page.
     pub fn find(&self, text: &PageText) -> Vec<Range<usize>> {
-        // The searchable stream: folded characters, each with the index of
-        // the page character it came from.
-        let mut hay: Vec<(char, usize)> = Vec::with_capacity(text.chars.len() + text.lines.len());
-        let mut folded = Vec::new();
-        for line in &text.lines {
-            let first = text.chars[line.chars.start].c;
-            let hyphen = hay.len() >= 2
-                && hay[hay.len() - 1].0 == '-'
-                && hay[hay.len() - 2].0.is_alphabetic()
-                && first.is_lowercase();
-            if hyphen {
-                hay.pop();
-            } else if hay.last().is_some_and(|&(c, _)| c != ' ') {
-                hay.push((' ', line.chars.start));
-            }
-            for i in line.chars.clone() {
-                let c = text.chars[i].c;
-                if c.is_whitespace() {
-                    if hay.last().is_some_and(|&(c, _)| c != ' ') {
-                        hay.push((' ', i));
-                    }
-                    continue;
-                }
-                folded.clear();
-                push_folded(&mut folded, c, self.case_sensitive);
-                hay.extend(folded.iter().map(|&f| (f, i)));
-            }
-        }
+        let hay = hay(text, self.case_sensitive);
         let n = self.needle.len();
         let mut out = Vec::new();
         let mut at = 0;
@@ -102,6 +108,38 @@ impl Query {
             })
             .collect()
     }
+}
+
+/// The searchable stream of a page: folded characters, each with the
+/// index of the page character it came from.
+fn hay(text: &PageText, case_sensitive: bool) -> Vec<(char, usize)> {
+    let mut hay: Vec<(char, usize)> = Vec::with_capacity(text.chars.len() + text.lines.len());
+    let mut folded = Vec::new();
+    for line in &text.lines {
+        let first = text.chars[line.chars.start].c;
+        let hyphen = hay.len() >= 2
+            && hay[hay.len() - 1].0 == '-'
+            && hay[hay.len() - 2].0.is_alphabetic()
+            && first.is_lowercase();
+        if hyphen {
+            hay.pop();
+        } else if hay.last().is_some_and(|&(c, _)| c != ' ') {
+            hay.push((' ', line.chars.start));
+        }
+        for i in line.chars.clone() {
+            let c = text.chars[i].c;
+            if c.is_whitespace() {
+                if hay.last().is_some_and(|&(c, _)| c != ' ') {
+                    hay.push((' ', i));
+                }
+                continue;
+            }
+            folded.clear();
+            push_folded(&mut folded, c, case_sensitive);
+            hay.extend(folded.iter().map(|&f| (f, i)));
+        }
+    }
+    hay
 }
 
 /// One box per line part of a character range (whitespace left out).
@@ -227,6 +265,38 @@ mod tests {
         let t = page(&[&["aaaa"]]);
         assert_eq!(found(&t, "aa").len(), 2);
         assert!(Query::new("   ").is_none());
+    }
+
+    #[test]
+    fn may_match_agrees_with_find() {
+        let pages = [
+            page(&[&["The theory, the THEME"]]),
+            page(&[
+                &["a reading or-", "der test with well-", "Known words"],
+                &["next block"],
+            ]),
+            page(&[&["e\u{fb03}cient \u{fb01}nd", "Stra\u{df}e \u{130}stanbul"]]),
+            page(&[&["aaaa"]]),
+        ];
+        let mut queries: Vec<String> =
+            ["order", "well- known", "efficient", "zzz", "THEME", "Theme"]
+                .map(String::from)
+                .to_vec();
+        // Every piece of up to 7 characters of every line, as typed.
+        for p in &pages {
+            let text: Vec<char> = p.chars.iter().map(|c| c.c).collect();
+            for len in 1..=7 {
+                for w in text.windows(len) {
+                    queries.push(w.iter().collect());
+                }
+            }
+        }
+        for p in &pages {
+            let kept = SearchText::new(p);
+            for q in queries.iter().filter_map(|q| Query::new(q)) {
+                assert_eq!(q.may_match(&kept), !q.find(p).is_empty(), "{q:?}");
+            }
+        }
     }
 
     #[test]

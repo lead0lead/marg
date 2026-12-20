@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use marg_core::annot::{AnnotChange, AnnotInfo, AnnotSpec};
 use marg_core::outline::{Link, OutlineEntry};
-use marg_core::search::{Hit, Query};
+use marg_core::search::{Hit, Query, SearchText};
 use marg_core::text::{BBox, PageText};
 
 use crate::document::{Doc, DocInfo, OpenError, PixelRect, Pixels, Recolor, SaveError, SaveReport};
@@ -287,6 +287,9 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
     let mut annots_idle: VecDeque<usize> = VecDeque::new();
     // The running search: its id, query and the pages still to search.
     let mut search: Option<(u64, Query, VecDeque<usize>)> = None;
+    // The searchable text of the pages extracted so far, so that later
+    // searches skip pages without a match without extracting them again.
+    let mut kept: std::collections::HashMap<usize, SearchText> = std::collections::HashMap::new();
     // Annotation edits per page since the document was opened.
     let mut revs: std::collections::HashMap<usize, u32> = std::collections::HashMap::new();
     // Rendered responses sent so far, and the keys of those the UI may not
@@ -337,6 +340,7 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
                             annots_urgent.clear();
                             annots_idle.clear();
                             revs.clear();
+                            kept.clear();
                             search = None;
                             generation += 1;
                             doc = Some((d, info.clone()));
@@ -492,6 +496,7 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
                     annots_urgent.clear();
                     annots_idle.clear();
                     revs.clear();
+                    kept.clear();
                     search = None;
                     generation += 1;
                 }
@@ -519,6 +524,9 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
                 None => Err("no document open".into()),
                 Some((d, _)) => d.text(page),
             };
+            if let Ok(text) = &result {
+                kept.entry(page).or_insert_with(|| SearchText::new(text));
+            }
             if tx
                 .send(Response::Text {
                     generation,
@@ -539,11 +547,18 @@ fn run(rx: Receiver<Request>, tx: Sender<Response>, wake: impl Fn()) {
             let id = *id;
             match (pages.pop_front(), &doc) {
                 (Some(page), Some((d, _))) => {
-                    let hits = match d.text(page) {
-                        Ok(t) => query.hits(page, &t),
-                        Err(e) => {
-                            log::error!("search: text of page {} failed: {e}", page + 1);
-                            Vec::new()
+                    let hits = if kept.get(&page).is_some_and(|k| !query.may_match(k)) {
+                        Vec::new()
+                    } else {
+                        match d.text(page) {
+                            Ok(t) => {
+                                kept.entry(page).or_insert_with(|| SearchText::new(&t));
+                                query.hits(page, &t)
+                            }
+                            Err(e) => {
+                                log::error!("search: text of page {} failed: {e}", page + 1);
+                                Vec::new()
+                            }
                         }
                     };
                     if !hits.is_empty() {
