@@ -160,9 +160,7 @@ impl View {
         }
         self.row_of = vec![0; n];
         for (r, &(first, count)) in self.rows.iter().enumerate() {
-            for p in first..first + count {
-                self.row_of[p] = r;
-            }
+            self.row_of[first..first + count].fill(r);
         }
     }
 
