@@ -8,7 +8,9 @@ away or changes meaning.
 Versions 1.0 to 1.4 were released from an earlier, now private
 repository.
 
-## [Unreleased] — 2.0.0
+## [Unreleased]
+
+## [2.0.0] — 2026-12-20
 
 The first public release. marg is now a Linux program, with a release
 archive, a man page and a full guide.
@@ -110,4 +112,5 @@ the PDF with backups of the originals; the annotation list and undo;
 themes and dark pages; `:export md`; `:config` and live config reload;
 encrypted and read-only files.
 
-[Unreleased]: https://github.com/lead0lead/marg/commits/main
+[Unreleased]: https://github.com/lead0lead/marg/compare/v2.0.0...main
+[2.0.0]: https://github.com/lead0lead/marg/releases/tag/v2.0.0
