@@ -2,6 +2,9 @@
 
 A fast, keyboard-driven PDF reader and annotator for Linux.
 
+![marg with four highlights in three categories, one with a comment, and the annotation list open](docs/src/screenshot.png)
+<sub>The page is from <a href="https://producingoss.com/"><i>Producing Open Source Software</i></a> by Karl Fogel, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; this screenshot is under the same licence.</sub>
+
 marg reads like a minimal viewer, with vim-style keys, and annotates like
 a full PDF editor: highlights, underlines, comments, notes and boxes,
 saved into the PDF as standard annotations that Okular, Acrobat,

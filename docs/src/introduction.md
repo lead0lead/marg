@@ -6,6 +6,9 @@ annotates like a full PDF editor: highlights, underlines, comments, notes
 and boxes, saved into the PDF itself as standard annotations, so other PDF
 programs and Zotero see them too.
 
+![marg with four highlights in three categories, one with a comment, and the annotation list open](screenshot.png)
+<sub>The page is from <a href="https://producingoss.com/"><i>Producing Open Source Software</i></a> by Karl Fogel, under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>; this screenshot is under the same licence.</sub>
+
 - **Keyboard first.** Hint labels pick a line, then a word, so selecting
   text takes a few keystrokes. Every action has a key, every key can be
   remapped, and the mouse works too.
