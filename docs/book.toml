@@ -1,0 +1,13 @@
+[book]
+title = "marg"
+description = "A fast, keyboard-driven PDF reader and annotator for Linux"
+authors = ["lead0lead"]
+language = "en"
+src = "src"
+
+[output.html]
+git-repository-url = "https://github.com/lead0lead/marg"
+edit-url-template = "https://github.com/lead0lead/marg/edit/main/docs/{path}"
+site-url = "/marg/"
+default-theme = "light"
+preferred-dark-theme = "navy"

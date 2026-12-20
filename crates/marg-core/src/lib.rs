@@ -4,6 +4,7 @@ pub mod annot;
 pub mod annotlist;
 pub mod boxsel;
 pub mod caret;
+pub mod cheatcard;
 pub mod command;
 pub mod config;
 pub mod default_config;

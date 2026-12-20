@@ -772,3 +772,41 @@ mod tests {
         assert!(e.contains("line 3") && e.contains("unclosed table"), "{e}");
     }
 }
+
+#[cfg(test)]
+mod docs_tests {
+    use super::*;
+    use crate::keymap::{KeyMode, Keymap};
+    use std::path::Path;
+
+    /// The example configs and themes in docs/ load without errors,
+    /// unknown settings or key warnings.
+    #[test]
+    fn documented_examples_load_cleanly() {
+        let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+        let mut checked = 0;
+        for dir in ["examples", "themes"] {
+            for entry in std::fs::read_dir(docs.join(dir)).unwrap() {
+                let path = entry.unwrap().path();
+                if path.extension().is_none_or(|e| e != "toml") {
+                    continue;
+                }
+                let text = std::fs::read_to_string(&path).unwrap();
+                let name = path.display();
+                let config = Config::from_toml(&text).unwrap_or_else(|e| panic!("{name}: {e}"));
+                assert_eq!(unknown_settings(&text), Vec::<String>::new(), "{name}");
+                for mode in [
+                    KeyMode::Normal,
+                    KeyMode::Caret,
+                    KeyMode::Visual,
+                    KeyMode::Annot,
+                ] {
+                    let (_, warnings) = Keymap::build(mode, &config.keys);
+                    assert!(warnings.is_empty(), "{name}: {warnings:?}");
+                }
+                checked += 1;
+            }
+        }
+        assert!(checked >= 4, "only {checked} files checked");
+    }
+}

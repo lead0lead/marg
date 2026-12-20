@@ -491,38 +491,26 @@ mod tests {
     const SHEET_START: &str = "<!-- cheat sheet: generated, MARG_BLESS=1 cargo test updates it -->";
     const SHEET_END: &str = "<!-- end of cheat sheet -->";
 
-    /// `docs/cheatsheet.md` and the README's cheat sheet are the defaults'.
-    /// `MARG_BLESS=1 cargo test -p marg-core cheat` rewrites them.
+    /// `docs/src/keys.md` (the book's key reference) is the defaults'.
+    /// `MARG_BLESS=1 cargo test -p marg-core cheat` rewrites it.
     #[test]
     fn committed_cheat_sheets_match_the_defaults() {
         // Git may check text out with CRLF line endings (Windows).
         let read = |p: &Path| std::fs::read_to_string(p).map(|t| t.replace("\r\n", "\n"));
         let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-        let doc_path = root.join("docs/cheatsheet.md");
+        let doc_path = root.join("docs/src/keys.md");
         let doc = format!(
-            "# marg cheat sheet\n\n{SHEET_START}\n\nThe default keys. `?` shows the keys of the \
-             current mode and `:help` everything, with your own bindings.\n{}{SHEET_END}\n",
+            "# All keys\n\n{SHEET_START}\n\nThe default keys, by mode. In marg, `?` shows the \
+             keys of the current mode and `:help` all of them, with your own bindings. \
+             [Configuration](configuration.md) shows how to change them.\n{}{SHEET_END}\n",
             cheatsheet(2)
-        );
-        let readme_path = root.join("README.md");
-        let readme = read(&readme_path).unwrap();
-        let (Some(start), Some(end)) = (readme.find(SHEET_START), readme.find(SHEET_END)) else {
-            panic!("README.md has no cheat sheet markers");
-        };
-        let new_readme = format!(
-            "{}{SHEET_START}\n{}{}",
-            &readme[..start],
-            cheatsheet(3),
-            &readme[end..]
         );
         if std::env::var_os("MARG_BLESS").is_some() {
             std::fs::write(&doc_path, &doc).unwrap();
-            std::fs::write(&readme_path, &new_readme).unwrap();
             return;
         }
         let hint = "run MARG_BLESS=1 cargo test -p marg-core cheat to update";
         assert_eq!(read(&doc_path).ok(), Some(doc), "{hint}");
-        assert_eq!(readme, new_readme, "{hint}");
     }
 
     #[test]

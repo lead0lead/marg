@@ -1,0 +1,14 @@
+# Keys for a German (QWERTZ) keyboard, where [ ] { } need AltGr.
+# Add these lines to ~/.config/marg/config.toml; the default keys keep
+# working next to them.
+
+[keys.normal]
+# Next and previous annotation: ä and ö sit where ] and [ are on a US
+# keyboard.
+"äa" = "annot.next"
+"öa" = "annot.prev"
+
+[keys.caret]
+# Next and previous paragraph, instead of } and {.
+"Ä" = "caret.block_next"
+"Ö" = "caret.block_prev"

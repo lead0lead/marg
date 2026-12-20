@@ -1,0 +1,34 @@
+# An example ~/.config/marg/config.toml. Everything here is optional:
+# marg uses its defaults for whatever is left out, and `:config` writes a
+# commented file with every setting. marg reloads the file when it is
+# saved.
+
+# A theme from docs/themes, copied to ~/.config/marg/themes/.
+theme = "themes/gruvbox-dark.toml"
+
+[view]
+# Dark pages when a file opens (gr switches them while reading).
+recolor = true
+
+[annotation]
+# Written into each annotation as its author (default: your user name).
+author = "Ada"
+
+[export]
+# :export md cite ends each quote with this.
+citation = "({author} {year}, p. {page})"
+
+# Web search on a selection: gs uses `default`, other engines get keys.
+[search.engines]
+default = "https://duckduckgo.com/?q=%s"
+wiki = "https://en.wikipedia.org/wiki/Special:Search?search=%s"
+scholar = "https://scholar.google.com/scholar?q=%s"
+
+[keys.visual]
+gw = "selection.search(wiki)"
+gS = "selection.search(scholar)"
+
+[keys.normal]
+# Vim's page keys, next to J and K.
+"Ctrl-f" = "page.next"
+"Ctrl-b" = "page.prev"

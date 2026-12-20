@@ -1,8 +1,8 @@
-# marg cheat sheet
+# All keys
 
 <!-- cheat sheet: generated, MARG_BLESS=1 cargo test updates it -->
 
-The default keys. `?` shows the keys of the current mode and `:help` everything, with your own bindings.
+The default keys, by mode. In marg, `?` shows the keys of the current mode and `:help` all of them, with your own bindings. [Configuration](configuration.md) shows how to change them.
 
 ## Normal — moving
 
